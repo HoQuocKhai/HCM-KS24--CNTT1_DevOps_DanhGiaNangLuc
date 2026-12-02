@@ -108,6 +108,16 @@ Nếu cổng 8080 trống, lệnh chạy đúng mẫu đề là `docker run -e S
 
 Kết quả kiểm thử local: 3 test ProductApiTest chạy với Gradle Wrapper 8.10.2/JDK17, BUILD SUCCESSFUL. Mốc thời gian bắt đầu bài thi không được cung cấp trong phiên AI, vì vậy không tự khẳng định đạt hạn phút 150; có thể đối chiếu thời gian push trong GitHub Actions và tag với mốc thi thực tế.
 
+#### Bằng chứng phát hành thực tế
+
+- Source commit: `eea74362c124b953b9b8826a67dcb88949ca8222`, đã push lên `main`. Tag annotated `release-1` trỏ đúng commit này; main và tag được push cùng một lệnh `git push --atomic origin main refs/tags/release-1`. Tag được tạo lúc **14:01:36 ngày 02/12/2026, UTC+7**. Không sửa hay di chuyển tag sau phát hành.
+- [Release image run 46829298179](https://github.com/HoQuocKhai/HCM-KS24--CNTT1_DevOps_DanhGiaNangLuc/actions/runs/46829298179): `completed / success`; job `test` xanh rồi mới chạy job `image`; Build and push và Smoke test released image đều thành công. Run tạo lúc **14:01:41**, cập nhật hoàn tất lúc **14:03:50**, cùng ngày và múi giờ UTC+7.
+- [CI của source commit trên main, run 46829298273](https://github.com/HoQuocKhai/HCM-KS24--CNTT1_DevOps_DanhGiaNangLuc/actions/runs/46829298273): `completed / success`.
+- Package/image **Public đã kiểm chứng**: kéo thành công cả `ghcr.io/hoquockhai/shoplite-km:release-1` và `ghcr.io/hoquockhai/shoplite-km:latest` với Docker config tạm chỉ có `{}`, không đăng nhập registry.
+- Cả hai tag có cùng digest: `sha256:b8349ca963868fc516368cfa0e9d011b8dc32297dae3b16973ad4c91eb34d8a4`. OCI label `org.opencontainers.image.revision` đúng source commit trên và `org.opencontainers.image.version=release-1`.
+- Chạy chính image GHCR vừa tải bằng `SPRING_PROFILES_ACTIVE=local`, mapping `127.0.0.1:18080:8080`: health/db UP (H2), products HTTP 200, version trả đúng `{"version":"release-1"}`. Container smoke thử nghiệm đã được dọn; ba dịch vụ junior tiếp tục chạy trên cổng 8080.
+- Bằng chứng này được bổ sung vào `bai_lam.md` sau khi workflow và anonymous pull hoàn tất; tag phát hành vẫn nằm trên lịch sử main.
+
 ### Nhật ký dùng AI
 
 | # | Bạn hỏi AI điều gì | AI gợi ý gì | Bạn giữ / sửa / bỏ, vì sao |
@@ -117,4 +127,4 @@ Kết quả kiểm thử local: 3 test ProductApiTest chạy với Gradle Wrappe
 | 3 | Qua proxy có products 200 và health/db UP. | Sửa mount và upstream Nginx; sửa DB_HOST; cài curl, gọi Actuator để kiểm tra app. | Giữ; kiểm tra trên volume trống, đối chiếu RestartCount=0 và response thực tế. Không bỏ kiểm tra DB hoặc bật local profile trong junior để làm health xanh giả. |
 | 4 | Phát hành tag release-*, chỉ push sau test, thêm latest và version. | Sửa trigger/Java/thư mục build; lowercase owner; packages write; guard main; needs test; build-arg và smoke test. | Giữ vì bám yêu cầu và tái sử dụng endpoint/version ARG đã có, không viết lại ứng dụng. Sửa cảnh báo biến vòng lặp chưa dùng do actionlint phát hiện trước push. |
 | 5 | Kiểm chứng trên Windows nhưng pipeline chạy Linux. | Chạy wrapper trong Docker JDK17. | Giữ; lần đầu phát hiện CRLF, sửa EOL bằng .gitattributes rồi chạy lại 3 test thành công. Không hạ yêu cầu Java của ứng dụng để khớp JDK trên máy. |
-| 6 | Xác nhận image Public. | Phân biệt quyền repo với quyền package và xác nhận anonymous pull. | Giữ; người dùng báo đã đổi Public, AI vẫn kiểm chứng sau khi có image phát hành. Không đưa credential vào repo/báo cáo và không coi đăng nhập Docker sẵn có là bằng chứng Public. |
+| 6 | Xác nhận image Public. | Phân biệt quyền repo với quyền package và xác nhận anonymous pull. | Giữ; người dùng báo đã đổi Public, AI kiểm chứng sau phát hành: kéo cả release-1/latest thành công bằng Docker config trống, rồi chạy chính image đã tải để kiểm tra version/health/products. Không đưa credential vào repo/báo cáo và không coi đăng nhập Docker sẵn có là bằng chứng Public. |
