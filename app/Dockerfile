@@ -7,7 +7,8 @@ FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 COPY --from=build /app/build/libs/*.jar app.jar
 
-RUN addgroup -S app && adduser -S app -G app
+RUN apk add --no-cache curl \
+    && addgroup -S app && adduser -S app -G app
 USER app
 
 ARG APP_VERSION=dev
